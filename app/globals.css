@@ -18,7 +18,7 @@
 }
 
 * { box-sizing: border-box; }
-html { min-width: 320px; background: var(--canvas); }
+html { min-width: 320px; background: var(--canvas); scroll-padding-top: 6rem; }
 body {
   min-height: 100vh;
   margin: 0;
@@ -89,7 +89,14 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .data-table { width: 100%; min-width: 46rem; border-collapse: collapse; text-align: left; font-size: .875rem; }
 .data-table th { padding: .8rem 1rem; color: #667085; background: #f9fafb; font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; }
 .data-table td { padding: 1rem; border-top: 1px solid #eaecf0; }
-.data-table tbody tr:hover { background: #fffafb; }
+.data-table tbody tr:hover { background: var(--brand-soft); }
+.data-table :is(th, td):first-child { position: sticky; inset-inline-start: 0; background: #f9fafb; }
+.data-table td:first-child { background: var(--surface); max-width: 11rem; overflow-wrap: anywhere; }
+.data-table tbody tr:hover td:first-child { background: var(--brand-soft); }
+.table-scroll:focus-visible { outline-offset: -2px; }
+@media (min-width: 640px) {
+  .data-table td:first-child { max-width: 20rem; }
+}
 
 :where(a, button, input, textarea, [tabindex]):focus-visible { outline: 2px solid var(--focus-ring, var(--brand-dark)); outline-offset: 2px; }
 

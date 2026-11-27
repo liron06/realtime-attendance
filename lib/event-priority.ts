@@ -8,6 +8,13 @@ export type PrioritizableEvent = {
 
 export type EventTiming = "soon" | "active" | "future" | "past" | "closed";
 
+export function scannerBlockReason(event: { closedAt: Date | string | null; participationMode: string }) {
+  if (event.closedAt) return { title: "Activiteit afgesloten", detail: "Check-ins zijn geblokkeerd omdat deze activiteit is afgesloten." };
+  if (!["single", "ticketing", "none"].includes(event.participationMode)) {
+    return { title: "Deelnamevorm onbekend", detail: "Check-ins zijn geblokkeerd totdat de deelnamevorm in Congressus bekend is." };
+  }
+}
+
 export function eventTiming(event: PrioritizableEvent, now: Date): EventTiming {
   if (event.closedAt) return "closed";
   const startsAt = new Date(event.startsAt).getTime();
