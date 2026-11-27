@@ -42,8 +42,8 @@ export function feedbackFromResponse(response: CheckInResponse, ok: boolean): Sc
 
   return {
     kind: "error",
-    title: "Scan geweigerd",
-    detail: response.message ?? "De QR-code kon niet worden verwerkt. Probeer het opnieuw.",
+    title: "Inchecken geweigerd",
+    detail: response.message ?? "De check-in kon niet worden verwerkt. Probeer het opnieuw.",
   };
 }
 

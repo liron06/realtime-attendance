@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
 
-import React from "react";
+import React, { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Scanner } from "@/components/scanner";
 import { SCAN_FEEDBACK_DURATION_MS } from "@/components/scanner-feedback";
 
-const zxing = vi.hoisted(() => ({ callback: undefined as ((result?: { getText(): string }) => void) | undefined, rejectCamera: false, stop: vi.fn() }));
+const zxing = vi.hoisted(() => ({ callback: undefined as ((result?: { getText(): string }) => void) | undefined, rejectCamera: false, stop: vi.fn(), open: vi.fn() }));
 vi.mock("@/lib/csrf-client", () => ({ getCsrfToken: vi.fn().mockResolvedValue("csrf-test") }));
 vi.mock("@zxing/browser", () => ({
   BrowserQRCodeReader: class {
     decodeFromConstraints(_constraints: unknown, _video: unknown, callback: (result?: { getText(): string }) => void) {
+      zxing.open();
       zxing.callback = callback;
       return zxing.rejectCamera ? Promise.reject(new Error("permission denied")) : Promise.resolve({ stop: zxing.stop });
     }
@@ -22,11 +23,11 @@ const members = [{ id: "member-1", name: "Mila de Vries", memberNumber: "RT-101"
 function response(body: object, ok: boolean) {
   return { ok, json: vi.fn().mockResolvedValue(body) } as unknown as Response;
 }
-function renderScanner() {
-  return render(<Scanner eventId={42} eventName="LAN-party" backHref="/bestuur/activiteiten/42" members={members}/>);
+function renderScanner(testMembers = members) {
+  return render(<Scanner eventId={42} eventName="LAN-party" backHref="/bestuur/activiteiten/42" members={testMembers}/>);
 }
 async function scanCamera(token = "qr-token") {
-  await act(async () => { zxing.callback?.({ getText: () => token }); await Promise.resolve(); });
+  await act(async () => { await Promise.resolve(); zxing.callback?.({ getText: () => token }); await Promise.resolve(); });
 }
 async function flush() {
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -43,9 +44,16 @@ describe("scannerfeedback", () => {
       key: () => null,
       get length() { return values.size; },
     } satisfies Storage });
+    if (!HTMLDialogElement.prototype.showModal) {
+      Object.defineProperties(HTMLDialogElement.prototype, {
+        showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+        close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+      });
+    }
     zxing.callback = undefined;
     zxing.rejectCamera = false;
     zxing.stop.mockClear();
+    zxing.open.mockClear();
     vi.stubGlobal("fetch", vi.fn());
     Object.defineProperty(navigator, "vibrate", { configurable: true, value: vi.fn() });
   });
@@ -80,7 +88,7 @@ describe("scannerfeedback", () => {
     renderScanner();
     await flush();
     await scanCamera();
-    expect(await screen.findByText("Scan geweigerd")).toBeTruthy();
+    expect(await screen.findByText("Inchecken geweigerd")).toBeTruthy();
     expect(screen.getByText("Deze QR-code is ongeldig of verlopen.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Toch inchecken" })).toBeNull();
   });
@@ -176,6 +184,55 @@ describe("scannerfeedback", () => {
     expect(await screen.findByText("Ingecheckt!")).toBeTruthy();
     const request = vi.mocked(fetch).mock.calls[0][1] as RequestInit;
     expect(JSON.parse(String(request.body))).toMatchObject({ eventId: 42, method: "MANUAL", memberId: "member-1" });
+  });
+
+  it("houdt een camerafout zichtbaar en herstart na een expliciete retry", async () => {
+    zxing.rejectCamera = true;
+    renderScanner();
+    expect(await screen.findByText("Camera niet beschikbaar")).toBeTruthy();
+    expect(screen.queryByText("Richt de camera op de QR-code")).toBeNull();
+    zxing.rejectCamera = false;
+    fireEvent.click(screen.getByRole("button", { name: "Camera opnieuw proberen" }));
+    expect(await screen.findByText("Richt de camera op de QR-code")).toBeTruthy();
+    expect(screen.queryByText("Camera niet beschikbaar")).toBeNull();
+  });
+
+  it("benoemt lege en afgekorte zoekresultaten", async () => {
+    renderScanner(Array.from({ length: 31 }, (_, i) => ({ id: String(i), name: `Testlid ${i}`, memberNumber: "" })));
+    fireEvent.click(screen.getByRole("button", { name: "Lid handmatig zoeken" }));
+    expect(screen.getByText(/Eerste 30 resultaten/)).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /Testlid/ })).toHaveLength(30);
+    fireEvent.change(screen.getByLabelText("Zoek op naam of lidnummer"), { target: { value: "onbekend" } });
+    expect(screen.getByText("Geen leden gevonden")).toBeTruthy();
+    await flush();
+  });
+
+  it("zet focus in de uitzonderingsdialoog en herstelt die op annuleren", async () => {
+    vi.mocked(fetch).mockResolvedValue(response({ code: "NOT_REGISTERED" }, false));
+    renderScanner();
+    fireEvent.click(screen.getByRole("button", { name: "Lid handmatig zoeken" }));
+    const member = screen.getByRole("button", { name: /Mila de Vries/ });
+    fireEvent.click(member);
+    const dialog = await screen.findByRole("dialog");
+    expect(document.activeElement).toBe(screen.getByLabelText("Reden voor uitzondering"));
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(member);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("meldt een netwerkfout zonder een check-in te bevestigen", async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError("offline"));
+    renderScanner();
+    await scanCamera();
+    expect(await screen.findByText("Verbindingsfout")).toBeTruthy();
+    expect(screen.queryByText("Ingecheckt!")).toBeNull();
+  });
+
+  it("opent de camera slechts één keer onder Strict Mode", async () => {
+    render(<StrictMode><Scanner eventId={42} eventName="LAN-party" backHref="/bestuur/activiteiten/42" members={members}/></StrictMode>);
+    await screen.findByText("Richt de camera op de QR-code");
+    expect(zxing.open).toHaveBeenCalledTimes(1);
   });
 
   it("toont cameratoestemmingsfouten en stopt cameraresources bij navigatie", async () => {
