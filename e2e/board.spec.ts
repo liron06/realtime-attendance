@@ -61,7 +61,7 @@ test("shows update counts and a support reference for partial sync", async ({ pa
     status: 207, json: { ok: false, code: "SYNC_PARTIAL", message: "1 activiteit is bijgewerkt; 1 is mislukt.", requestId: "fixture-207" },
   }));
   await page.getByRole("button", { name: "Synchroniseer Congressus" }).click();
-  await expect(page.getByRole("status")).toContainText("Gedeeltelijk gesynchroniseerd");
-  await expect(page.getByRole("status")).toContainText("fixture-207");
+  await expect(page.getByRole("status").filter({ hasText: "Gedeeltelijk gesynchroniseerd" })).toContainText("Gedeeltelijk gesynchroniseerd");
+  await expect(page.getByRole("status").filter({ hasText: "Gedeeltelijk gesynchroniseerd" })).toContainText("fixture-207");
   await expect(page.getByRole("heading", { name: "Activiteiten" })).toBeVisible();
 });

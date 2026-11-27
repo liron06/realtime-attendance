@@ -10,9 +10,10 @@ export default async function BoardLayout({ children }: { children: React.ReactN
 
   return <>
     <header className="topbar sticky top-0 z-30">
-      <nav className="page-shell flex items-center justify-between py-3 sm:py-4">
-        <Logo href="/bestuur" compactOnMobile/>
-        <div className="flex items-center gap-2"><a className="button button-secondary text-sm" href="/dashboard">Mijn QR</a><LogoutButton/></div>
+      <nav className="page-shell flex flex-wrap items-center gap-2 py-3 sm:py-4">
+        <div className="mr-auto"><Logo href="/bestuur" compactOnMobile/></div>
+        <a className="button button-secondary text-sm" href="/dashboard">Mijn QR</a>
+        <LogoutButton/>
       </nav>
     </header>
     {children}

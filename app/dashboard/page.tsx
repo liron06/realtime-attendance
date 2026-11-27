@@ -15,9 +15,10 @@ export default async function Dashboard() {
 
   return <main className="min-h-[100dvh] pb-[max(1rem,env(safe-area-inset-bottom))]">
     <header className="topbar">
-      <nav className="page-shell flex min-h-16 items-center justify-between gap-2 py-2">
-        <Logo href="/dashboard" compactOnMobile/>
-        <div className="flex items-center gap-1.5 sm:gap-2">{session.role === "BOARD" && <a className="button button-secondary px-2.5 text-xs sm:px-4 sm:text-sm" href="/bestuur">Bestuur</a>}<LogoutButton/></div>
+      <nav className="page-shell flex min-h-16 flex-wrap items-center gap-2 py-2">
+        <div className="mr-auto"><Logo href="/dashboard" compactOnMobile/></div>
+        {session.role === "BOARD" && <a className="button button-secondary px-2.5 text-xs sm:px-4 sm:text-sm" href="/bestuur">Bestuur</a>}
+        <LogoutButton/>
       </nav>
     </header>
     {isDemo() && <div className="page-shell mt-3 rounded-xl bg-amber-100 p-2 text-center text-xs font-bold text-amber-800">Demo-modus — fictieve gegevens</div>}
