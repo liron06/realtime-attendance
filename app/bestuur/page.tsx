@@ -27,7 +27,7 @@ export default async function Board() {
 
   return <main className="page-shell py-7 sm:py-10">
     <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-end">
-      <div><p className="eyebrow">Bestuursportaal</p><h1 className="mt-1 text-4xl font-black tracking-tight text-slate-900 sm:text-5xl">Activiteiten</h1><p className="mt-2 text-slate-500">Selecteer een activiteit om de registratie te beheren.</p></div>
+      <div><p className="eyebrow">Bestuursportaal</p><h1 className="mt-1 text-4xl font-black tracking-normal text-[var(--ink)] sm:text-5xl">Activiteiten</h1><p className="mt-2 text-[var(--muted)]">Selecteer een activiteit om de registratie te beheren.</p></div>
       <SyncButton/>
     </div>
     <EventList events={eventItems} initialNow={new Date().toISOString()}/>

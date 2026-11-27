@@ -24,9 +24,9 @@ export default async function Dashboard() {
     <section className="page-shell flex flex-col items-center py-4 sm:py-7">
       <h1 className="sr-only">Jouw persoonlijke RealTime QR-code</h1>
       <MemberQr/>
-      <div className="mt-5 flex w-full max-w-[22rem] items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <div className="mt-5 flex w-full max-w-[22rem] items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 shadow-sm">
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700"><ShieldCheck size={21}/></span>
-        <div className="min-w-0 flex-1"><p className="truncate font-bold text-slate-900">{user.name}</p><p className="truncate text-sm text-slate-500">{user.memberNumber || user.username || "RealTime-lid"}</p></div>
+        <div className="min-w-0 flex-1"><p className="truncate font-bold text-[var(--ink)]">{user.name}</p><p className="truncate text-sm text-[var(--muted)]">{user.memberNumber || user.username || "RealTime-lid"}</p></div>
         <span className="badge badge-success shrink-0">Actief lid</span>
       </div>
     </section>
